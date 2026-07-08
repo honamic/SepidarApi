@@ -1,4 +1,4 @@
-﻿using Honamic.SepidarApi.ApiServices;
+using Honamic.SepidarApi.ApiServices;
 using Honamic.SepidarApi.ApiServices.SaleTypes.Dtos;
 using Honamic.SepidarApi.HttpClients;
 
@@ -6,19 +6,19 @@ namespace Honamic.SepidarApi.Services.Items;
 
 public class SaleTypeApiService : ApiServiceBase
 {
-    const string ItemsPath = "/api/SaleTypes";
+    const string SaleTypesPath = "/api/SaleTypes";
 
-    private readonly SepidarHttpClientFactory HttpClientFactory;
+    private readonly SepidarConnection _connection;
 
-    public SaleTypeApiService(SepidarHttpClientFactory httpClientFactory)
+    public SaleTypeApiService(SepidarConnection connection)
     {
-        HttpClientFactory = httpClientFactory;
+        _connection = connection;
     }
 
     public async Task<ICollection<SaleTypeResult>> GetSaleTypes()
     {
-        using var client = HttpClientFactory.CreateClient();
+        using var client = _connection.CreateClient();
 
-        return await GetAsync<ICollection<SaleTypeResult>>(client, ItemsPath);
+        return await GetAsync<ICollection<SaleTypeResult>>(client, SaleTypesPath);
     }
 }

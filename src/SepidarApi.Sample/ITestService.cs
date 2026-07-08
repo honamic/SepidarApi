@@ -1,4 +1,4 @@
-﻿public interface ITestService
+public interface ITestService
 {
-    void Run();
+    Task RunAsync();
 }

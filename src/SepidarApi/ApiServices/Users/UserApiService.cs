@@ -1,22 +1,19 @@
-﻿using Honamic.SepidarApi.ApiServices;
+using Honamic.SepidarApi.ApiServices;
 using Honamic.SepidarApi.Helper;
 using Honamic.SepidarApi.HttpClients;
 using Honamic.SepidarApi.Services.Users.Dtos;
-using Honamic.SepidarApi.Tokens;
 
 namespace Honamic.SepidarApi.Services.Users;
 
 public class UserApiService : ApiServiceBase
 {
     const string LoginPath = "/api/users/login";
-    private readonly IBearerTokensStore BearerTokensStore;
-    private readonly SepidarHttpClientFactory HttpClientFactory;
 
-    public UserApiService(SepidarHttpClientFactory httpClientFactory, IBearerTokensStore bearerTokensStore)
+    private readonly SepidarConnection _connection;
+
+    public UserApiService(SepidarConnection connection)
     {
-        BearerTokensStore = bearerTokensStore;
-        HttpClientFactory = httpClientFactory;
-
+        _connection = connection;
     }
 
     public async Task<LoginResponse> Login(string username, string password)
@@ -27,11 +24,11 @@ public class UserApiService : ApiServiceBase
             PasswordHash = CryptoHelper.CreateMD5(password),
         };
 
-        using var client = HttpClientFactory.CreateClient();
+        using var client = _connection.CreateClient();
 
         var loginResponse = await PostAsync<LoginRequest, LoginResponse>(client, LoginPath, data);
 
-        await BearerTokensStore.StoreToken(loginResponse.Token);
+        await _connection.SetTokenAsync(loginResponse.Token);
 
         return loginResponse;
     }

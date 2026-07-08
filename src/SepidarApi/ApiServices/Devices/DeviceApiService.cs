@@ -1,4 +1,4 @@
-﻿using Honamic.SepidarApi.ApiServices.Devices.Dtos;
+using Honamic.SepidarApi.ApiServices.Devices.Dtos;
 using Honamic.SepidarApi.Helper;
 using Honamic.SepidarApi.HttpClients;
 
@@ -7,11 +7,12 @@ namespace Honamic.SepidarApi.ApiServices.Devices;
 public class DeviceApiService : ApiServiceBase
 {
     const string DeviceRegisterPath = "/api/Devices/Register/";
-    private readonly SepidarHttpClientFactory HttpClientFactory;
 
-    public DeviceApiService(SepidarHttpClientFactory httpClientFactory)
+    private readonly SepidarConnection _connection;
+
+    public DeviceApiService(SepidarConnection connection)
     {
-        HttpClientFactory = httpClientFactory;
+        _connection = connection;
     }
 
     public async Task<RegisterResult> Register(string registrationCode, string integrationId)
@@ -26,13 +27,13 @@ public class DeviceApiService : ApiServiceBase
             IntegrationID = integrationId,
         };
 
-        using var client = HttpClientFactory.CreateClient();
+        using var client = _connection.CreateClient();
 
         var registerResponse = await PostAsync<RegisterDeviceRequest, RegisterDeviceResponse>(client, DeviceRegisterPath, data);
         var publicKey = CryptoHelper.AesDecrypt(encryptionKey, registerResponse.Cypher, registerResponse.IV);
-        var DeviceName = registerResponse.DeviceTitle;
+        var deviceName = registerResponse.DeviceTitle;
 
-        return new RegisterResult(publicKey, DeviceName);
+        return new RegisterResult(publicKey, deviceName);
     }
 
     public class RegisterResult

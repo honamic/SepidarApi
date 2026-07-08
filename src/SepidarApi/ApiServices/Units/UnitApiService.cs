@@ -1,4 +1,4 @@
-﻿using Honamic.SepidarApi.ApiServices;
+using Honamic.SepidarApi.ApiServices;
 using Honamic.SepidarApi.ApiServices.Units.Dtos;
 using Honamic.SepidarApi.HttpClients;
 
@@ -6,20 +6,19 @@ namespace Honamic.SepidarApi.Services.Items;
 
 public class UnitApiService : ApiServiceBase
 {
-    const string ItemsPath = "/api/Units";
+    const string UnitsPath = "/api/Units";
 
-    private readonly SepidarHttpClientFactory HttpClientFactory;
+    private readonly SepidarConnection _connection;
 
-    public UnitApiService(SepidarHttpClientFactory httpClientFactory)
+    public UnitApiService(SepidarConnection connection)
     {
-        HttpClientFactory = httpClientFactory;
+        _connection = connection;
     }
 
     public async Task<ICollection<UnitResult>> GetUnits()
     {
-        using var client = HttpClientFactory.CreateClient();
+        using var client = _connection.CreateClient();
 
-        return await GetAsync<ICollection<UnitResult>>(client, ItemsPath);
+        return await GetAsync<ICollection<UnitResult>>(client, UnitsPath);
     }
-
 }

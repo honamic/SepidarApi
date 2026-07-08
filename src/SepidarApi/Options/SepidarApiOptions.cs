@@ -1,26 +1,28 @@
-﻿namespace Honamic.SepidarApi.Options;
+namespace Honamic.SepidarApi.Options;
 
+/// <summary>
+/// Connection settings for a single Sepidar instance (one profile).
+/// </summary>
 public class SepidarApiOptions
 {
-    public SepidarApiOptions()
-    {
-        GenerationVersion = "110";
-        RegistrationCode = "1000aaaa";
-        Username = "username";
-        Password = "password";
-        PublicKey = string.Empty;
-        BaseUrl = "http://127.0.0.1:7373";
-        Timeout = 20;
-        AutoLogin = true;
-    }
+    public string GenerationVersion { get; set; } = "110";
 
-    public string GenerationVersion { get; set; }
+    public string RegistrationCode { get; set; } = string.Empty;
+
+    public string Username { get; set; } = string.Empty;
+
+    public string Password { get; set; } = string.Empty;
+
     public string? PublicKey { get; set; }
-    public string? IntegrationId => RegistrationCode?.Substring(0, 4);
-    public string RegistrationCode { get; set; }
-    public string Username { get; set; }
-    public string Password { get; set; }
-    public string BaseUrl { get; set; }
-    public int Timeout { get; set; }
-    public bool AutoLogin { get; set; }
+
+    public string BaseUrl { get; set; } = string.Empty;
+
+    /// <summary>Request timeout in seconds.</summary>
+    public int Timeout { get; set; } = 20;
+
+    public bool AutoLogin { get; set; } = true;
+
+    /// <summary>The IntegrationID sent to Sepidar: the first four characters of the registration code.</summary>
+    public string? IntegrationId =>
+        RegistrationCode is { Length: >= 4 } ? RegistrationCode[..4] : null;
 }

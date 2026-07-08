@@ -1,5 +1,5 @@
-﻿using Honamic.SepidarApi.HttpClients;
 using Honamic.SepidarApi.ApiServices.Quotations.Dtos;
+using Honamic.SepidarApi.HttpClients;
 using System.Globalization;
 
 namespace Honamic.SepidarApi.ApiServices.Quotations;
@@ -8,16 +8,16 @@ public class QuotationApiService : ApiServiceBase
 {
     const string QuotationsPath = "/api/quotations";
 
-    private readonly SepidarHttpClientFactory HttpClientFactory;
+    private readonly SepidarConnection _connection;
 
-    public QuotationApiService(SepidarHttpClientFactory httpClientFactory)
+    public QuotationApiService(SepidarConnection connection)
     {
-        HttpClientFactory = httpClientFactory;
+        _connection = connection;
     }
 
     public async Task<IEnumerable<QuotationResult>> GetAll(DateTimeOffset? fromDate, DateTimeOffset? toDate)
     {
-        using var client = HttpClientFactory.CreateClient();
+        using var client = _connection.CreateClient();
 
         var path = QuotationsPath + "?";
 
@@ -41,36 +41,35 @@ public class QuotationApiService : ApiServiceBase
 
     public async Task<QuotationResult> Get(int id)
     {
-        using var client = HttpClientFactory.CreateClient();
+        using var client = _connection.CreateClient();
 
         return await GetAsync<QuotationResult>(client, $"{QuotationsPath}/{id}");
     }
 
-
     public async Task<QuotationResult> Post(NewQuotationDto newQuotation)
     {
-        using var client = HttpClientFactory.CreateClient();
+        using var client = _connection.CreateClient();
 
         return await PostAsync<NewQuotationDto, QuotationResult>(client, QuotationsPath, newQuotation);
     }
 
     public async Task Close(int id)
     {
-        using var client = HttpClientFactory.CreateClient();
+        using var client = _connection.CreateClient();
 
         await client.PostAsync($"{QuotationsPath}/{id}/Close/", null);
     }
 
     public async Task UnClose(int id)
     {
-        using var client = HttpClientFactory.CreateClient();
+        using var client = _connection.CreateClient();
 
         await client.PostAsync($"{QuotationsPath}/{id}/UnClose/", null);
     }
 
     public async Task Delete(int id)
     {
-        using var client = HttpClientFactory.CreateClient();
+        using var client = _connection.CreateClient();
 
         await client.DeleteAsync($"{QuotationsPath}/{id}");
     }

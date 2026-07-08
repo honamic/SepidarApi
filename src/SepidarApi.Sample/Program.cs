@@ -1,5 +1,4 @@
-﻿using Honamic.SepidarApi.Extensions;
-using Honamic.SepidarApi.Options;
+using Honamic.SepidarApi.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -9,10 +8,11 @@ class Program
     {
         var serviceCollection = new ServiceCollection();
         ConfigureServices(serviceCollection);
+
         var serviceProvider = serviceCollection.BuildServiceProvider();
         var testService = serviceProvider.GetRequiredService<ITestService>();
 
-        testService.Run();
+        await testService.RunAsync();
 
         Console.ReadKey();
     }
@@ -21,19 +21,6 @@ class Program
     {
         services.AddLogging(configure => configure.AddConsole().AddDebug());
         services.AddTransient<ITestService, TestService>();
-
-        services.PostConfigure<SepidarApiOptions>(options =>
-        {
-            options.GenerationVersion = "110";
-            options.RegistrationCode = "1000d6fa";
-            options.Username = "username";
-            options.Password = "password";
-            options.PublicKey = null;
-            options.BaseUrl = "http://127.0.0.1:7373";
-            options.Timeout = 100;
-            options.AutoLogin = true;
-        });
-
-        services.AddSepidarApiServices();
+        services.AddSepidarApi();
     }
 }
