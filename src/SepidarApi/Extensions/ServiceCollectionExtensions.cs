@@ -1,4 +1,4 @@
-﻿using Honamic.SepidarApi.ApiServices.Devices;
+using Honamic.SepidarApi.ApiServices.Devices;
 using Honamic.SepidarApi.ApiServices.Quotations;
 using Honamic.SepidarApi.ApiServices.Stocks;
 using Honamic.SepidarApi.HttpClients;
@@ -8,6 +8,7 @@ using Honamic.SepidarApi.Services.Items;
 using Honamic.SepidarApi.Services.Users;
 using Honamic.SepidarApi.Tokens;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
 namespace Honamic.SepidarApi.Extensions;
@@ -15,7 +16,17 @@ public static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddSepidarApiServices(this IServiceCollection services)
     {
-        AddHttpServices(services);
+        AddCoreServices(services);
+
+        // حالتِ تک‌اتصالِ قدیمی (سازگاری عقب‌رو): اتصالِ «پیش‌فرض» از روی IOptions ساخته می‌شود
+        // و سرویس‌ها مستقیم قابل resolve می‌مانند.
+        services.TryAddScoped(sp =>
+        {
+            var options = sp.GetRequiredService<IOptionsMonitor<SepidarApiOptions>>().CurrentValue;
+            var sharedHandler = sp.GetRequiredService<SepidarSharedHandler>();
+            var tokens = sp.GetRequiredService<IBearerTokensStore>();
+            return new SepidarHttpClientFactory(options, sharedHandler.Handler, tokens);
+        });
 
         services.AddTransient<DeviceApiService>();
         services.AddTransient<UserApiService>();
@@ -30,21 +41,12 @@ public static class ServiceCollectionExtensions
         return services;
     }
 
-    private static void AddHttpServices(IServiceCollection services)
+    private static void AddCoreServices(IServiceCollection services)
     {
-        services.AddTransient<HttpInterceptorService>();
-        services.AddTransient<IBearerTokensStore, InMemoryBearerTokensStore>();
-        services.AddHttpClient(
-                SepidarHttpClientFactory.httpClientName,
-               (sp, client) =>
-               {
-                   var sepidarOptions = sp.GetRequiredService<IOptionsMonitor<SepidarApiOptions>>();
-                   client.BaseAddress = new Uri(sepidarOptions.CurrentValue.BaseUrl);
-                   client.DefaultRequestHeaders.Add("User-Agent", $"Honamic.SepidarApi.Client v{typeof(ServiceCollectionExtensions).Assembly.GetName().Version}");
-                   client.Timeout = TimeSpan.FromSeconds(sepidarOptions.CurrentValue.Timeout);
-               }
-            )
-            .AddHttpMessageHandler<HttpInterceptorService>();
-        services.AddSingleton<SepidarHttpClientFactory>();
+        services.TryAddSingleton<IBearerTokensStore, InMemoryBearerTokensStore>();
+        services.TryAddSingleton<SepidarSharedHandler>();
+
+        // نقطه‌ی ورودِ چندپروفایلی: برای هر پروفایل، Create(options) صدا می‌زنی.
+        services.TryAddSingleton<ISepidarClientFactory, SepidarClientFactory>();
     }
 }

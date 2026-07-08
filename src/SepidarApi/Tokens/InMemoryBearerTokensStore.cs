@@ -1,26 +1,29 @@
-﻿namespace Honamic.SepidarApi.Tokens;
+using System.Collections.Concurrent;
 
+namespace Honamic.SepidarApi.Tokens;
+
+/// <summary>
+/// نگهدارنده‌ی توکن per-connection. کلید، هویتِ یک اتصال/پروفایل است تا توکنِ
+/// پروفایل‌های مختلف روی هم نیفتند (پشتیبانی چندپروفایلی).
+/// </summary>
 public class InMemoryBearerTokensStore : IBearerTokensStore
 {
-    private static string? Token;
+    private static readonly ConcurrentDictionary<string, string> Tokens = new();
 
-
-    public Task<string?> GetBearerTokenAsync()
+    public Task<string?> GetBearerTokenAsync(string connectionKey)
     {
-        return Task.FromResult(Token);
+        return Task.FromResult(Tokens.TryGetValue(connectionKey, out var token) ? token : null);
     }
 
-    public Task RemoveToken()
+    public Task StoreToken(string connectionKey, string token)
     {
-        Token = null;
-
+        Tokens[connectionKey] = token;
         return Task.CompletedTask;
     }
 
-    public Task StoreToken(string token)
+    public Task RemoveToken(string connectionKey)
     {
-        Token = token;
-
+        Tokens.TryRemove(connectionKey, out _);
         return Task.CompletedTask;
     }
 }

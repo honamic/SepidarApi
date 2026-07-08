@@ -1,28 +1,23 @@
 using Honamic.SepidarApi.Helper;
-using Honamic.SepidarApi.Options;
 using Honamic.SepidarApi.Services.Users.Dtos;
-using Honamic.SepidarApi.Tokens;
-using Microsoft.Extensions.Options;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 
 namespace Honamic.SepidarApi.HttpClients;
 
+/// <summary>
+/// Handlerِ احراز هویت که به یک اتصالِ مشخص (<see cref="SepidarHttpClientFactory"/>) گره خورده است.
+/// هدرها/AutoLogin/توکن را از همان اتصال می‌خواند تا چندپروفایلی درست کار کند.
+/// </summary>
 public class HttpInterceptorService : DelegatingHandler
 {
-    private readonly IBearerTokensStore _bearerTokensStore;
-    private readonly IOptionsMonitor<SepidarApiOptions> sepidarOptions;
-    private readonly SepidarHttpClientFactory HttpClientFactory;
+    private readonly SepidarHttpClientFactory _connection;
     private const string loginPath = "/api/users/login";
-    public HttpInterceptorService(
-        IBearerTokensStore bearerTokensStore,
-        IOptionsMonitor<SepidarApiOptions> sepidarOptions,
-        SepidarHttpClientFactory httpClientFactory)
+
+    public HttpInterceptorService(SepidarHttpClientFactory connection)
     {
-        _bearerTokensStore = bearerTokensStore ?? throw new ArgumentNullException(nameof(bearerTokensStore));
-        this.sepidarOptions = sepidarOptions;
-        HttpClientFactory = httpClientFactory;
+        _connection = connection ?? throw new ArgumentNullException(nameof(connection));
     }
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,
@@ -39,7 +34,7 @@ public class HttpInterceptorService : DelegatingHandler
 
         if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
         {
-            await _bearerTokensStore.RemoveToken();
+            await _connection.RemoveTokenAsync();
         }
 
         return response;
@@ -52,18 +47,16 @@ public class HttpInterceptorService : DelegatingHandler
             request.Headers.Add(item.Key, item.Value);
         }
 
-
         if (request.RequestUri?.AbsolutePath == loginPath)
         {
             return;
         }
 
-        var token = await _bearerTokensStore.GetBearerTokenAsync();
+        var token = await _connection.GetTokenAsync();
 
-        if (token == null && sepidarOptions.CurrentValue.AutoLogin)
+        if (token == null && _connection.Options.AutoLogin)
         {
-            token = await Login(sepidarOptions.CurrentValue.Username, sepidarOptions.CurrentValue.Password);
-            await _bearerTokensStore.StoreToken(token);
+            token = await Login(_connection.Options.Username, _connection.Options.Password);
         }
 
         request.Headers.Authorization =
@@ -72,12 +65,14 @@ public class HttpInterceptorService : DelegatingHandler
 
     public Dictionary<string, string> CreateHeaders()
     {
-        if( sepidarOptions.CurrentValue.PublicKey is null)
+        var options = _connection.Options;
+
+        if (options.PublicKey is null)
         {
             throw new Exception("SepidarApiOptions.PublicKey is not defined.");
         }
 
-        if (sepidarOptions.CurrentValue.IntegrationId is null)
+        if (options.IntegrationId is null)
         {
             throw new Exception("SepidarApiOptions.RegistrationCode is not defined.");
         }
@@ -85,16 +80,15 @@ public class HttpInterceptorService : DelegatingHandler
         var guid = Guid.NewGuid();
         var headers = new Dictionary<string, string>
             {
-                { "GenerationVersion", sepidarOptions.CurrentValue.GenerationVersion },
-                { "IntegrationID", sepidarOptions.CurrentValue.IntegrationId },
+                { "GenerationVersion", options.GenerationVersion },
+                { "IntegrationID", options.IntegrationId },
                 { "ArbitraryCode", guid.ToString() },
             };
 
-        headers["EncArbitraryCode"] = CryptoHelper.RsaEncrypt(sepidarOptions.CurrentValue.PublicKey, guid.ToByteArray());
+        headers["EncArbitraryCode"] = CryptoHelper.RsaEncrypt(options.PublicKey, guid.ToByteArray());
 
         return headers;
     }
-
 
     public async Task<string> Login(string username, string password)
     {
@@ -104,7 +98,8 @@ public class HttpInterceptorService : DelegatingHandler
             PasswordHash = CryptoHelper.CreateMD5(password),
         };
 
-        using var client = HttpClientFactory.CreateClient();
+        // مسیرِ login از افزودنِ توکن معاف است، پس این کلاینتِ تازه بازگشتی ایجاد نمی‌کند.
+        using var client = _connection.CreateClient();
 
         var response = await client.PostAsJsonAsync(loginPath, data);
 
@@ -114,10 +109,9 @@ public class HttpInterceptorService : DelegatingHandler
             var loginResponse = JsonSerializer.Deserialize<LoginResponse>(jsonContent);
             if (!string.IsNullOrEmpty(loginResponse?.Token))
             {
-                await _bearerTokensStore.StoreToken(loginResponse.Token);
+                await _connection.StoreTokenAsync(loginResponse.Token);
                 return loginResponse.Token;
             }
-
         }
 
         throw new Exception("login failed.");
