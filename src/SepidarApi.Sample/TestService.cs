@@ -37,6 +37,10 @@ public class TestService : ITestService
             _logger.LogWarning("login token length {Length}", login.Token?.Length);
         }
 
+
+        var currencies = await client.Currencies.GetCurrencies();
+        _logger.LogWarning("Currencies count {Count}", currencies.Count());
+
         var inventories = await client.Items.GetInventories();
         _logger.LogWarning("Inventories count {Count}", inventories.Count());
 

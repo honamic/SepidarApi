@@ -3,6 +3,7 @@ using Honamic.SepidarApi.ApiServices.Quotations;
 using Honamic.SepidarApi.ApiServices.Stocks;
 using Honamic.SepidarApi.HttpClients;
 using Honamic.SepidarApi.Options;
+using Honamic.SepidarApi.Services.Currencies;
 using Honamic.SepidarApi.Services.Customers;
 using Honamic.SepidarApi.Services.Items;
 using Honamic.SepidarApi.Services.Users;
@@ -26,6 +27,7 @@ public interface ISepidarClient
     UserApiService Users { get; }
     ItemApiService Items { get; }
     UnitApiService Units { get; }
+    CurrencyApiService Currencies { get; }
     SaleTypeApiService SaleTypes { get; }
     CustomerApiService Customers { get; }
     StockApiService Stocks { get; }
@@ -66,12 +68,14 @@ internal sealed class SepidarClient : ISepidarClient
         Stocks = new StockApiService(connection);
         Generals = new GeneralApiService(connection);
         Quotations = new QuotationApiService(connection);
+        Currencies = new CurrencyApiService(connection);
     }
 
     public DeviceApiService Devices { get; }
     public UserApiService Users { get; }
     public ItemApiService Items { get; }
     public UnitApiService Units { get; }
+    public CurrencyApiService Currencies { get; }
     public SaleTypeApiService SaleTypes { get; }
     public CustomerApiService Customers { get; }
     public StockApiService Stocks { get; }
